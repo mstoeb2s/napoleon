@@ -196,3 +196,18 @@ blockquote{margin:12px 0;padding:12px 14px;background:var(--pan2);border-radius:
 .anr.dran #ann,.anr.dran i{display:none}
 @media(prefers-reduced-motion:reduce){#ann,.cctv b,.fs2.z{animation:none}}
 #film #skip{top:calc(env(safe-area-inset-top,0px) + 12px)}
+
+.kart{overflow:auto;padding:0;max-height:62vh;overscroll-behavior:contain}
+.kart img{display:block;width:max(100%,1180px);max-width:none}
+.loes{margin:18px 0}.loes summary{cursor:pointer;font:700 20px var(--head);padding:12px 0}
+
+.fs2.kf_{animation:zr .8s both;background:#0c1410;overflow:hidden}
+.kw{position:absolute;left:50%;top:50%;width:max(190vw,290vh);aspect-ratio:2684/1790;transform-origin:0 0;animation:kflug 6.6s cubic-bezier(.5,0,.3,1) both}
+.kw img{width:100%;display:block;filter:brightness(.62) saturate(.8) hue-rotate(8deg)}
+@keyframes kflug{0%,12%{transform:scale(1) translate(-8%,-66.500%)}78%,100%{transform:scale(1.25) translate(-94.200%,-77%)}}
+.kp{position:absolute;width:0;height:0;border-radius:50%;box-shadow:0 0 0 5px #ffd02e,0 0 40px 16px #ffd02e88}
+.kp.a{left:7.9%;top:66.500%}.kp.b{left:94.300%;top:77.100%}
+
+.fotos{columns:2;column-gap:14px;margin:14px 0}.fotos figure{break-inside:avoid;margin:0 0 16px;background:#fbf8f0;padding:8px 8px 10px;box-shadow:0 6px 16px #0007}.fotos figure:nth-child(3n+1){transform:rotate(-1.2deg)}.fotos figure:nth-child(3n){transform:rotate(1deg)}.fotos img{width:100%;display:block}.fotos figcaption{font:600 21px/1.15 Caveat,'Segoe Script',cursive;color:#1b2f6b;padding:8px 2px 0}.letter img.kinder{width:min(100%,340px);display:block;margin:0 auto 18px;border:8px solid #fff;box-shadow:0 6px 18px #0006;transform:rotate(-1deg)}@media(max-width:420px){.fotos figcaption{font-size:19px}}
+.ft.big.unten{top:auto;bottom:calc(9% + 26px);translate:none}
+#film.ruf .ft{font-size:19px;top:calc(9% + 12px)}
