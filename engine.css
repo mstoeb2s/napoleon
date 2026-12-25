@@ -261,3 +261,6 @@ blockquote{margin:12px 0;padding:12px 14px;background:var(--pan2);border-radius:
 @media (prefers-reduced-motion:reduce){.riege figure{animation:none}}
 .riege figcaption{hyphens:auto;overflow-wrap:anywhere}.riege i{font-size:13px}
 .plus{display:flex;gap:14px;align-items:center;margin-top:14px;background:var(--pan);border-radius:10px;padding:10px}.plus img{width:84px;aspect-ratio:1;object-fit:cover;object-position:50% 12%;border-radius:6px;flex-shrink:0}.plus p{margin:0;color:var(--mut)}.plus b{font:700 20px/1 var(--head);color:var(--ink)}
+.team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0 26px}@media (min-width:640px){.team{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.team figure{margin:0;background:#f4f1e8;color:#1c1f24;padding:7px 7px 11px;border-radius:3px;box-shadow:0 8px 20px #0009}.team figure:nth-child(odd){rotate:-1.2deg}.team figure:nth-child(even){rotate:1deg}
+.team img{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 15%;display:block;margin-bottom:8px}.team figcaption{font-size:14.5px;line-height:1.3;padding:0 2px}.team b{display:block;font:700 20px/1.1 var(--head)}

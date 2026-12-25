@@ -204,7 +204,7 @@ function openItem(id){
   if(L&&!solved)LOCK[L.type]($('#lk'),L,it.lock);
   if(it.uv&&S.solved[it.uv.need])uvWire();if(it.tool==='chart')chartWire();if(it.lamps)lamps(sheet);$('.x',sheet).focus({preventScroll:true});
 }
-function solve(l){const L=C.locks[l];S.solved[l]=1;(L.gives||[]).forEach(g=>{if(!S.found.includes(g)){S.found.push(g);S.news++}});snd('open');save();const c=cur;openItem(c);toast(L.toast);nav();if(K&&!calm){const o=document.createElement('div');o.className='offen';o.textContent='Geknackt!';o.setAttribute('aria-hidden','true');sheet.append(o);setTimeout(()=>o.remove(),1500)}}
+function solve(l){const L=C.locks[l];S.solved[l]=1;(L.gives||[]).forEach(g=>{if(!S.found.includes(g)){S.found.push(g);S.news++}});snd('open');save();const c=cur;openItem(c);toast(Object.keys(C.locks).every(k=>S.solved[k])?'Alle Schlösser sind geknackt! Vergleicht jetzt das Schließprotokoll mit den Alibis und geht dann auf „Anklage“.':L.toast);nav();if(K&&!calm){const o=document.createElement('div');o.className='offen';o.textContent='Geknackt!';o.setAttribute('aria-hidden','true');sheet.append(o);setTimeout(()=>o.remove(),1500)}}
 function bad(el){S.wrong++;snd('bad');el.classList.remove('bad');void el.offsetWidth;el.classList.add('bad');save()}
 const nah=(el,L,v)=>{bad(el);let p=$('.nah',el);if(p)p.remove();if(L.near&&L.near[v]){p=document.createElement('p');p.className='nah';p.setAttribute('role','alert');p.textContent=L.near[v];el.append(p)}};
 const riss=k=>{const z=(a,b)=>{const x=Math.sin(k*37.1+a*12.9+b*78.2)*43758.5;return(x-Math.floor(x))*2.6},P=[];for(let s=0;s<4;s++)for(let i=0;i<14;i++){const t=i/14*100,j=z(s+1,i);P.push([`${t}% ${j}%`,`${100-j}% ${t}%`,`${100-t}% ${100-j}%`,`${j}% ${100-t}%`][s])}return`polygon(${P.join()})`};
