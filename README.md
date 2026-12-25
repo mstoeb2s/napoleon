@@ -2,7 +2,7 @@
 
 Ein kooperatives Detektivspiel für 2 bis 6 Spieler.
 
-**Hier spielen:** https://mstoeb2s.github.io/napoleon/
+**Hier spielen:** https://mstoeb2s.github.io/vera/
 
 Achtung: In den Dateien steckt die Lösung. Erst spielen, dann schauen!
 
