@@ -5,7 +5,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fresh = () => ({v:1, on:false, n:3, names:[], min:90, marks:true, snd:true, sec:0, pen:0, tab:'ort', scene:C.scenes[0].id, solved:{}, found:C.start.slice(), seen:[], news:0, hints:{}, wrong:0, acc:{}, done:false, board:null, tile:null});
 let S = fresh(), setup = {n:3, min:90, marks:true, names:(C.names||[]).slice()}, paused = false;
-const mem = {get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}, set(){try{localStorage.setItem(KEY, JSON.stringify(S))}catch(e){}}};
+const heil=o=>!(o&&o.on&&(!C.scenes.some(s=>s.id===o.scene)||!o.solved||!Array.isArray(o.names)||!Array.isArray(o.found)||o.found.some(i=>!C.items[i])||o.board&&(!Array.isArray(o.board.n)||!Array.isArray(o.board.l)||o.board.n.some(n=>n.item&&!C.items[n.item]))));
+const mem = {get(){try{const o=JSON.parse(localStorage.getItem(KEY));return heil(o)?o:null}catch(e){return null}}, set(){try{localStorage.setItem(KEY, JSON.stringify(S))}catch(e){}}};
 const save = () => mem.set();
 const K = window.KINO && C.kino ? window.KINO : null;
 
@@ -18,6 +19,7 @@ function snd(k){ if(!S.snd) return; try{ AC = AC || new (window.AudioContext||wi
 let tt; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),Math.max(2200,m.length*75))}const still=()=>$('#toast').classList.remove('on');
 function dlg(h, wire){const d=$('#dlg');d.innerHTML='<div class="db" role="dialog" aria-modal="true">'+h+'</div>';d.classList.add('on');wire&&wire(d);const f=$('button,input,textarea',d);f&&f.focus()}
 // Auf dem Handy folgt jedem Fingertipp noch ein Klick. Hat der Tipp gerade erst ein Fenster geoeffnet, darf dieser Klick darin nichts ausloesen.
+let sperr=0;const ruhe=()=>{sperr=performance.now()+700};for(const t of['pointerdown','pointerup','click'])addEventListener(t,e=>{if(e.isTrusted&&performance.now()<sperr){e.stopImmediatePropagation();e.preventDefault()}},true);
 let zdrin=null;addEventListener('pointerdown',e=>{zdrin=!!(e.target.closest&&e.target.closest('#dlg,#sheet'))},true);
 addEventListener('click',e=>{const d=zdrin;zdrin=null;if(d===false&&e.detail&&e.target.closest&&e.target.closest('#dlg,#sheet')){e.stopImmediatePropagation();e.preventDefault()}},true);
 const shut = () => {$('#dlg').classList.remove('on');$('#dlg').innerHTML=''};
@@ -29,7 +31,7 @@ let lampT = [];
 function lamps(root){lampT.forEach(clearInterval);lampT=[];root.querySelectorAll('.lamp').forEach(l=>{const n=+l.dataset.n;let s=n*2+4;const len=n*2+7;lampT.push(setInterval(()=>{s=(s+1)%len;l.classList.toggle('on',s<n*2&&s%2===0)},330))})}
 
 /* ---------- Start ---------- */
-function start(){
+function start(){if(K)K.hush();
   if(K)K.stop();
   const old = mem.get(), go = old && old.on;
   const P=C.plakat;
@@ -43,10 +45,12 @@ function start(){
   const regeln=`<h2 style="font-size:26px;margin:32px 0 8px">So spielt ihr</h2>
   <p>Ein Gerät liegt in der Mitte. Ihr sucht gemeinsam den Tatort ab, knackt Schlösser und sammelt Beweise. <b>Alles, was ihr für die Rätsel braucht, findet ihr am Tatort selbst.</b> Wenn ihr trotzdem hängt, gibt es unter „Hilfe“ Tipps.</p>
   <p>Am Board pinnt ihr Verdächtige an, markiert sie und verbindet sie mit Fäden. Wenn alles passt, erhebt ihr gemeinsam Anklage.</p>`;
+  // Nur im iPhone-Browser: dort gibt es Vollbild nur ueber den Home-Bildschirm
+  const voll=/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&top===self&&document.querySelector('link[rel=manifest]')?`<p class="voll"><b>Lieber im Vollbild?</b> Tippt in Safari auf „Teilen“ (manchmal erst auf „…“), dann auf „Zum Home-Bildschirm“. Danach startet ihr über Veras Bild.</p>`:'';
   const los=`<button class="btn go" id="go">Fall ${go?'neu ':''}beginnen</button>`;
   $('#root').innerHTML = P?`<div id="start" class="kino"><div class="plk"><div class="pl"><img src="img/${C.cover}.jpg" alt="${P.alt}"><i class="blink"></i><i class="licht"></i><i class="dunst"></i></div>
     <figure class="gesucht"><img src="img/${P.gesucht}.jpg" alt="${P.galt}"><figcaption><b>${P.g1}</b>${P.g2}</figcaption></figure></div>
-  <div class="stbox"><h1>${C.title}</h1><p class="tz">${C.teaser}</p>${weiter}<p class="lo">${los}</p>
+  <div class="stbox"><h1>${C.title}</h1><p class="tz">${C.teaser}</p>${weiter}<p class="lo">${los}</p>${voll}
   <h2 class="uh">${P.ct}</h2><div class="cast">${P.cast.map(([n,t])=>`<figure><img src="img/d_kopf_${n.toLowerCase()}.jpg" alt="${n}"><figcaption><b>${n}</b>${t}</figcaption></figure>`).join('')}</div>${P.plus?`<div class="plus"><img src="img/${P.plus[0]}.jpg" alt="${P.plus[1]}"><p>Und <b>${P.plus[1]}</b> ${P.plus[2]}</p></div>`:''}
   <h2 class="uh">Vor dem Start</h2><div class="einst">${einst}</div>${regeln}<p class="lo"><button class="btn go" onclick="document.querySelector('#go').click()">Fall ${go?'neu ':''}beginnen</button></p></div></div>`
   :`<div id="start"><div class="hero" style="background-image:url(img/${C.cover}.jpg)"></div><div class="stbox"><h1>${C.title}</h1><p>${C.teaser}</p>${weiter}${einst}<p class="lo" style="margin:24px 0">${los}</p>${regeln}</div></div>`;
@@ -58,14 +62,14 @@ function start(){
   if(K)$('#tt').onclick=()=>{K.init({on:()=>S.snd,free:()=>false});S.snd=true;const x=$('#ttx');x.textContent='Lädt …';K.probe().then(z=>{x.textContent=z==='running'?'Hört ihr die Kuh? Wenn nicht: lauter stellen.':'Der Browser blockt den Ton. Tippt noch einmal.'})};
   $('#go').onclick=()=>{const f=()=>{vBoard.h=[];S={...fresh(),n:setup.n,min:setup.min,marks:setup.marks,names:setup.names.slice(0,setup.n).map(x=>(x||'').trim()),on:true};S.board=defBoard();save();shut();if(K){K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});intro();K.film(C.kino.intro,()=>{const o=$('#ok');if(!o)return;o.focus({preventScroll:true});},C.kino.ruf)}else intro()};
     go&&!old.done?dlg('<h2>Neu beginnen?</h2><p>Der angefangene Fall wird dabei gelöscht.</p><div class="row"><button class="btn go" id="yes">Neu beginnen</button><button class="btn" data-x>Abbrechen</button></div>',()=>$('#yes').onclick=f):f()};
-  if(go)$('#resume').onclick=()=>{S={...fresh(),...old};S.board=S.board||defBoard();if(K)K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});app()};
+  if(go)$('#resume').onclick=()=>{S={...fresh(),...old};S.board=S.board||defBoard();if(K)K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});S.sec||S.done?app():intro()};
 }
 function intro(){vor(C.scenes[0]);
   $('#root').innerHTML=`<div class="pg">${C.plakat?`<div class="kopf" style="background-image:url(img/d_nacht.jpg)"></div>`:''}<div class="w" style="max-width:660px"><h1 style="font-size:40px;margin:14px 0 16px">${C.introT}</h1>${K&&C.kino.stimmen?`<p style="margin:0 0 12px">${stBtn}</p>`:""}${C.intro}<p class="row" style="margin-top:20px"><button class="btn go" id="ok" style="flex:1">${C.suspects[0].k?'Zu den Verdächtigen':'Tatort betreten'}</button></p></div></div>`;
   if(K)stimme('intro',$('#vb'));$('#ok').onclick=()=>{K&&K.hush();C.suspects[0].k?runde():app()};
 }
 /* Vorstellungsrunde: die Verdächtigen ploppen nacheinander auf */
-function runde(){
+function runde(){ruhe();
   scrollTo(0,0);$('#root').innerHTML=`<div class="pg rd"><div class="w" style="max-width:900px"><h1>Einer von ihnen war es</h1><p class="rdt">Diese sechs hatten eine Schlüsselkarte. Merkt euch die Gesichter!</p><div class="riege">${C.suspects.map((p,i)=>`<figure style="--i:${i};--r:${[-1.6,1.3,1,-1.2,-.8,1.6][i%6]}deg"><img src="img/${p.img}.jpg" alt="${p.n}"><figcaption><b>${p.n}</b><i>${p.r}, ${p.age}</i>${p.k}</figcaption></figure>`).join('')}</div><p class="mut">Ihre Aussagen findet ihr später unter „Beweise“.</p><p class="row"><button class="btn go" id="ok" style="flex:1">Tatort betreten</button></p></div></div>`;
   const pg=$('.rd');pg.scrollTop=0;C.suspects.forEach((p,i)=>setTimeout(()=>pg.isConnected&&snd('pin'),matchMedia('(prefers-reduced-motion:reduce)').matches?1e9:350+i*420));
   $('#ok').onclick=()=>app();
@@ -74,18 +78,18 @@ function runde(){
 /* ---------- Rahmen ---------- */
 const IC={ort:'<path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><circle cx="12" cy="12" r="4"/>',bew:'<path d="M4 7h6l2 2h8v10H4z"/>',kart:'<rect x="4" y="5" width="10" height="15" rx="1.5"/><path d="M10 5l1-2 9 3-4 13-2-.6"/>',board:'<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="9" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 7.4l7 1.2M7 9.4l2.2 6.2M16.5 11l-4.8 5.2"/>',ank:'<path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6h5zM19 8l-2.5 6h5z"/>'};
 const TABS=[['ort','Tatort'],['bew','Beweise'],['board','Board'],['ank','Anklage']];
-function app(){
+function app(){ruhe();
   $('#root').innerHTML=`<div id="app"><header class="top"><h2>${C.title}</h2><button class="btn sm" id="hint">Hilfe</button><button class="clk" id="clk" aria-label="Uhr und Menü"></button></header><main id="main"></main><nav class="nav" id="nav"></nav></div>`;
   $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};$('#hint').onclick=hintDlg;$('#clk').onclick=menu;
   tick();tab(S.done?'ank':S.tab);
 }
 function nav(){$('#nav').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" ${S.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${t}${k==='bew'&&S.news?`<b>${S.news}</b>`:k==='ank'&&!S.done&&C.order.every(l=>S.solved[l])?'<b>!</b>':''}</button>`).join('')}
-function tab(k){still();if(!TABS.some(t=>t[0]===k))k='ort';S.tab=k;if(k==='bew')S.news=0;save();nav();lampT.forEach(clearInterval);if(K&&k!=='ort')K.duck(.4);({ort:vOrt,bew:vBew,board:vBoard,ank:vAnk})[k]()}
+function tab(k){still();if(K)K.hush();if(!TABS.some(t=>t[0]===k))k='ort';S.tab=k;if(k==='bew')S.news=0;save();nav();lampT.forEach(clearInterval);if(K&&k!=='ort')K.duck(.4);({ort:vOrt,bew:vBew,board:vBoard,ank:vAnk})[k]()}
 const mmss=s=>{const a=Math.abs(s);return (s<0?'+':'')+Math.floor(a/60)+':'+String(Math.floor(a%60)).padStart(2,'0')};
 function tick(){const c=$('#clk');if(!c)return;const used=S.sec+S.pen,l=S.min?S.min*60-used:used;c.textContent=paused?'Pause':mmss(l);c.classList.toggle('over',!!S.min&&l<300)}
-setInterval(()=>{if(S.on&&!S.done&&!paused&&!document.hidden&&$('#app')){S.sec++;tick();if(S.sec%5===0)save();if(S.min&&S.sec+S.pen===S.min*60)toast('Die Zeit ist um. Ihr dürft weiterermitteln, aber der Ruf leidet.')}},1000);
+setInterval(()=>{if(S.on&&!S.done&&!paused&&!document.hidden&&$('#app')){S.sec++;tick();if(S.sec%5===0)save();if(S.min&&!S.um&&S.sec+S.pen>=S.min*60)S.um=1,toast('Die Zeit ist um. Ihr dürft weiterermitteln, aber der Ruf leidet.')}},1000);
 function menu(){paused=true;tick();dlg(`<h2>Pause</h2><p>Die Uhr steht. Euer Stand ist auf diesem Gerät gespeichert.</p><div class="opts"><button class="btn go" id="m1">Weiter ermitteln</button><button class="btn" id="m2">Ton ${S.snd?'ausschalten':'einschalten'}</button><button class="btn" id="m3">Spuren ${S.marks?'nicht mehr markieren':'markieren'}</button><button class="btn" id="m4">Zur Startseite</button></div>${C.credits?`<p class="mut" style="font-size:13px;margin-top:14px">${C.credits}</p>`:''}`,()=>{
-  $('#m1').onclick=()=>{paused=false;tick();shut()};$('#m2').onclick=()=>{S.snd=!S.snd;save();paused=false;tick();shut();if(K){K.stop();if(S.snd)K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});if(S.tab==='ort')vOrt()}};$('#m3').onclick=()=>{S.marks=!S.marks;save();paused=false;tick();shut();if(S.tab==='ort')vOrt()};$('#m4').onclick=()=>{paused=false;save();shut();start()}})}
+  $('#m1').onclick=()=>{paused=false;tick();shut()};$('#m2').onclick=()=>{S.snd=!S.snd;save();paused=false;tick();shut();if(K){K.stop();K.hush();if(S.snd)K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});if(S.tab==='ort')vOrt()}};$('#m3').onclick=()=>{S.marks=!S.marks;save();paused=false;tick();shut();if(S.tab==='ort')vOrt()};$('#m4').onclick=()=>{paused=false;save();shut();start()}})}
 $('#dlg').addEventListener('click',e=>{if(paused&&!$('#dlg').classList.contains('on')){paused=false;tick()}});
 function openLocks(){return C.order.filter(l=>!S.solved[l]&&(C.locks[l].need||[]).every(x=>S.solved[x]))}
 function hintDlg(){const L=openLocks();
@@ -116,6 +120,7 @@ function vPano(sc,P){
   const vp=$('#vp'),H=sc.spots,V=PV.at[sc.id]||(PV.at[sc.id]={i:0,yaw:0,pit:sc.dark?-16:-6,f:null});
   vp.classList.add('pv');vp.innerHTML=`<div class="stage pano" id="stage" role="group" aria-label="${sc.alt}. Rundumblick, mit den Pfeiltasten drehen." tabindex="0" style="background-image:url(img/${sc.img}.jpg)"><canvas></canvas>${Object.keys(H).map(k=>`<i class="ring" data-k="${k}"></i>`).join('')}<button class="geh" aria-label="Zum anderen Standpunkt gehen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3c2 0 3 2 3 4.500S10 12 10 13H6.500c0-1.500-1.500-3-1.500-5.500S6 3 8 3zM6.700 14.500h3.200c.2 2-.4 3-1.600 3s-1.800-1-1.600-3zM16 6.500c2 0 3 2 3 4.500s-1.500 4-1.500 5.500H14c0-1-1-2-1-5s1-5 3-5zM14.100 18h3.200c.2 2-.4 3-1.600 3s-1.800-1-1.600-3z"/></svg>Weitergehen</button></div>`;
   const st=$('#stage'),cv=st.querySelector('canvas'),ge=st.querySelector('.geh'),R=pvGL(cv);if(!R){PV.sup=false;return vOrt()}
+  cv.addEventListener('webglcontextlost',()=>{if(cv.isConnected){alive=false;setTimeout(()=>cv.isConnected&&vOrt(),300)}});
   const{g,u}=R;let w=1,h=1,dirty=true,alive=true,vx=0,vy=0,tq=[0,0],anim=null,trans=null,lf=0,lz=0;
   const tex=[g.createTexture(),g.createTexture()];let cur0=0;
   const put=(slot,im)=>{g.activeTexture(g.TEXTURE0+slot);g.bindTexture(g.TEXTURE_2D,tex[slot]);let q=im;if(im.width>R.max){q=document.createElement('canvas');q.width=R.max;q.height=Math.round(im.height*R.max/im.width);q.getContext('2d').drawImage(im,0,0,q.width,q.height)}g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,q);for(const[a,b]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,a,b)};
@@ -132,7 +137,7 @@ function vPano(sc,P){
   function over(){for(const r of st.querySelectorAll('.ring')){const k=r.dataset.k;if(!box(k)){r.style.display='none';continue}const[y,p]=mid(k),q=scr(y,p);let X,Y,ed=!q||q[0]<20||q[0]>w-20||q[1]<20||q[1]>h-20;if(ed){const d=wrap(y-V.yaw);X=q&&q[0]>20&&q[0]<w-20?q[0]:d>0?w-18:18;Y=q?Math.max(18,Math.min(h-18,q[1])):h/2}else[X,Y]=q;r.classList.toggle('ed',ed);r.style.transform=`translate(${X}px,${Y}px)`}
     ge.disabled=!!trans||!other}
   function draw(){g.uniform1f(u.yaw,V.yaw*D2);g.uniform1f(u.pit,V.pit*D2);g.uniform1f(u.asp,w/h);let ta=T(),tb=ta,m=0;if(trans){const e=trans.k;ta=T()*(trans.b?1+.25*e:1-.42*e);tb=T()*(trans.b?.75+.25*e:1.3-.3*e);m=Math.max(0,Math.min(1,(e-.35)/.5))}g.uniform1f(u.ta,ta);g.uniform1f(u.tb,tb);g.uniform1f(u.m,m);g.uniform1f(u.dk,sc.dark?1:0);const fxon=K&&!calm,now=performance.now()/1000;g.uniform1f(u.tm,now%600);g.uniform1f(u.fl,fxon?K.flash:-1);g.uniform1f(u.fk,fxon&&!sc.dark?.035+.03*Math.sin(now*7.3)*Math.sin(now*3.1)+.02*Math.sin(now*17):0);if(K)K.look(V.yaw);g.uniform2f(u.T,tq[0],tq[1]);g.uniform1i(u.A,cur0);g.uniform1i(u.B,1-cur0);g.drawArrays(g.TRIANGLES,0,3);over()}
-  function loop(t){if(!alive||!cv.isConnected){alive=false;return}
+  function loop(t){if(!alive||!cv.isConnected){alive=false;if(!cv.isConnected&&!g.isContextLost()){const x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}return}
     if(anim){const e=Math.min(1,(t-anim.t0)/anim.d),q=1-(1-e)**3;V.yaw=anim.y0+anim.dy*q;V.pit=anim.p0+anim.dp*q;dirty=true;if(e===1){const f=anim.end;anim=null;lim();f&&f()}}
     if(!drag&&(Math.abs(vx)>.02||Math.abs(vy)>.02)){V.yaw+=vx;V.pit+=vy;vx*=.92;vy*=.92;lim();dirty=true}
     if(trans){trans.k=Math.min(1,(t-trans.t0)/700);dirty=true;if(trans.k===1){V.i=1-V.i;cur0=1-cur0;trans=null;prep();front()}}
@@ -159,7 +164,7 @@ function vPano(sc,P){
   st.onpointerup=up;st.onpointercancel=up;st.onwheel=e=>{e.preventDefault();V.f*=e.deltaY>0?1.07:.93;lim();dirty=true};
   st.onkeydown=e=>{const m={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];if(m){e.preventDefault();V.yaw+=m[0];V.pit+=m[1];lim();dirty=true}};
   if(vOrt.ro)vOrt.ro.disconnect();vOrt.ro=new ResizeObserver(size);vOrt.ro.observe(vp);size();lim();
-  pvImg(P.img[V.i]).then(i=>{if(!alive)return;put(cur0,i);ready=true;dirty=true;st.classList.add('da');prep()}).catch(()=>{alive=false;PV.sup=false;vOrt()});
+  pvImg(P.img[V.i]).then(i=>{if(!alive)return;put(cur0,i);ready=true;dirty=true;st.classList.add('da');prep()}).catch(()=>{if(!cv.isConnected)return;alive=false;if((PV.f=(PV.f||0)+1)<3)setTimeout(()=>cv.isConnected&&vOrt(),1200);else{PV.sup=false;vOrt()}});
   if(K){K.duck(1);const t=C.kino.ring&&C.kino.ring[sc.id];K.scene(sc.id,t&&!S.seen.includes(t)&&box(t)?{ring:mid(t)[0],ringing:()=>!S.seen.includes(t)}:{})}
   if(S.marks&&!sc.dark)st.classList.add('look','stay');
   $('#look').textContent=sc.dark?'Licht':'Spuren zeigen';$('#look').onclick=()=>{if(sc.dark){toast('Kein Strom. Zieht das Bild, die Taschenlampe leuchtet dorthin, wo ihr hinschaut.');return}st.classList.remove('look','stay');void st.offsetWidth;st.classList.add('look');if(S.marks)setTimeout(()=>st.classList.add('stay'),2300)};
@@ -209,7 +214,7 @@ function openItem(id){
   if(L&&!solved)LOCK[L.type]($('#lk'),L,it.lock);
   if(it.uv&&S.solved[it.uv.need])uvWire();if(it.tool==='chart')chartWire();if(it.lamps)lamps(sheet);$('.x',sheet).focus({preventScroll:true});
 }
-function solve(l){const L=C.locks[l];S.solved[l]=1;(L.gives||[]).forEach(g=>{if(!S.found.includes(g)){S.found.push(g);S.news++}});snd('open');save();const c=cur;openItem(c);toast(Object.keys(C.locks).every(k=>S.solved[k])?'Alle Schlösser sind geknackt! Vergleicht jetzt das Schließprotokoll mit den Alibis und geht dann auf „Anklage“.':L.toast);nav();{const w=C.scenes.find(x=>x.need===l);if(w)vor(w);const f=$('.got',sheet);if(f)f.scrollIntoView({block:'center'})}if(K&&!calm){const o=document.createElement('div');o.className='offen';o.textContent='Geknackt!';o.setAttribute('aria-hidden','true');sheet.append(o);setTimeout(()=>o.remove(),1500)}}
+function solve(l){ruhe();const L=C.locks[l];S.solved[l]=1;(L.gives||[]).forEach(g=>{if(!S.found.includes(g)){S.found.push(g);S.news++}});snd('open');save();const c=cur;if(c&&C.items[c])openItem(c);toast(Object.keys(C.locks).every(k=>S.solved[k])?'Alle Schlösser sind geknackt! Vergleicht jetzt das Schließprotokoll mit den Alibis und geht dann auf „Anklage“.':L.toast);nav();{const w=C.scenes.find(x=>x.need===l);if(w)vor(w);const f=$('.got',sheet);if(f)f.scrollIntoView({block:'center'})}if(K&&!calm){const o=document.createElement('div');o.className='offen';o.textContent='Geknackt!';o.setAttribute('aria-hidden','true');sheet.append(o);setTimeout(()=>o.remove(),1500)}}
 function bad(el){S.wrong++;snd('bad');el.classList.remove('bad');void el.offsetWidth;el.classList.add('bad');save()}
 const nah=(el,L,v)=>{bad(el);let p=$('.nah',el);if(p)p.remove();if(L.near&&L.near[v]){p=document.createElement('p');p.className='nah';p.setAttribute('role','alert');p.textContent=L.near[v];el.append(p)}};
 const riss=k=>{const z=(a,b)=>{const x=Math.sin(k*37.1+a*12.9+b*78.2)*43758.5;return(x-Math.floor(x))*2.6},P=[];for(let s=0;s<4;s++)for(let i=0;i<14;i++){const t=i/14*100,j=z(s+1,i);P.push([`${t}% ${j}%`,`${100-j}% ${t}%`,`${100-t}% ${100-j}%`,`${j}% ${100-t}%`][s])}return`polygon(${P.join()})`};
@@ -250,9 +255,9 @@ function chartWire(){const draw=()=>{$('#cl').innerHTML=C.chart.map((l,i)=>{cons
 function vBew(){$('#main').innerHTML=`<div class="pg"><div class="w"><h2 style="font-size:30px">Personen</h2><p class="mut">Tippt eine Person an, um ihre Aussage zu lesen.</p><div class="pers">${C.suspects.map(p=>`<button data-p="${p.id}"><img src="img/${p.img}.jpg" alt="${p.n}"><b>${p.n}</b><span>${p.r}</span></button>`).join('')}</div>
   <h2 style="font-size:30px;margin-top:28px">Beweise</h2><div class="evs">${S.found.map(id=>`<button class="ev" data-open="${id}">${thumb(id)}<span>${C.items[id].t}</span></button>`).join('')}</div></div></div>`;
   $('#main').onclick=e=>{const o=e.target.closest('[data-open]');if(o&&S.tab==='bew')openItem(o.dataset.open);const p=e.target.closest('[data-p]');if(p)person(p.dataset.p)}}
-const stimme=(n,b,o)=>{if(!K||!b)return;const z=()=>{b.setAttribute('aria-pressed',K.saying===n);b.querySelector('span').textContent=K.saying===n?'Stopp':'Anhören'};b.onclick=()=>{K.saying===n?K.hush():K.say(n,z,o);z()};return()=>{K.say(n,z,o);z()}};
+const stimme=(n,b,o)=>{if(!K||!b)return;const z=()=>{b.setAttribute('aria-pressed',K.saying===n);b.querySelector('span').textContent=K.saying===n?'Stopp':'Anhören'};b.onclick=()=>{if(!S.snd)return toast('Der Ton ist aus. Einschalten: oben auf die Uhr tippen.');K.saying===n?K.hush():K.say(n,z,o);z()};return()=>{K.say(n,z,o);z()}};
 const stBtn='<button class="btn sm vb" id="vb" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/></svg><span>Anhören</span></button>';
-function person(id){const p=C.suspects.find(x=>x.id===id);cur='p';sheet.innerHTML=`<div class="sh" role="dialog" aria-modal="true" aria-label="${p.n}"><div class="shh"><h2>${p.n}</h2><button class="x" data-close aria-label="Schließen">×</button></div><div class="in"><p>${p.r}, ${p.age} Jahre. ${p.info}</p><div class="paper"><h3>Aussage, ${C.stTime}</h3>${p.st}</div>${K&&C.kino.stimmen?stBtn:''}<button class="btn sm" data-close>Zurück</button></div></div>`;sheet.classList.add('on');sheet.scrollTop=0;if(K&&C.kino.stimmen){K.duck(.4);const f=stimme(id,$('#vb'));if(!S.seen.includes('p_'+id)){S.seen.push('p_'+id);save();f&&f()}}}
+function person(id){const p=C.suspects.find(x=>x.id===id);cur='p';sheet.innerHTML=`<div class="sh" role="dialog" aria-modal="true" aria-label="${p.n}"><div class="shh"><h2>${p.n}</h2><button class="x" data-close aria-label="Schließen">×</button></div><div class="in"><p>${p.r}, ${p.age} Jahre. ${p.info}</p><div class="paper"><h3>Aussage, ${C.stTime}</h3>${p.st}</div><div class="row" style="margin-top:14px">${K&&C.kino.stimmen?stBtn:''}<button class="btn sm" data-close>Zurück</button></div></div></div>`;sheet.classList.add('on');sheet.scrollTop=0;if(K&&C.kino.stimmen){K.duck(.4);const f=stimme(id,$('#vb'));if(!S.seen.includes('p_'+id)){S.seen.push('p_'+id);save();f&&f()}}}
 
 /* ---------- Ermittlungsboard ---------- */
 function defBoard(){const P=innerHeight>innerWidth*1.15,W=P?1000:1300,H=P?1300:1000,X=P?[50,425,800]:[120,575,1030],Y=P?[60,1060]:[70,740];
@@ -274,7 +279,7 @@ function vBoard(){const B=S.board,BW=B.W,BH=B.H;$('#main').onclick=null;from=nul
       if(n.k==='n')return `<div class="nd note" data-n="${n.id}" style="${st}">${esc(n.t)}</div>`;
       const p=n.k==='p'&&C.suspects.find(q=>q.id===n.id),im=p?p.img:n.k==='v'?C.victimImg:C.items[n.item].img||C.items[n.item].th,t=p?p.n:n.k==='v'?C.victim:C.items[n.item].t;
       return `<div class="nd pol" data-n="${n.id}" style="${st}"><i style="${im?`background-image:url(img/${im}.jpg)`:'background:repeating-linear-gradient(#0000 0 13px,#8a8474 13px 15px) 0 14px/100% 92px no-repeat #f3eedd'}"></i>${t}${n.k==='v'?'<span class="st t">'+(C.vTag||'Opfer')+'</span>':n.s?`<span class="st ${n.s}">${{v:'Verdächtig',e:'Entlastet',t:'Täter'}[n.s]}</span>`:''}</div>`}).join('')+'<div id="labs"></div>';lines()};
-  draw();if(!B.z)fitAll();else tf();
+  draw();if(!B.z)fitAll();else tf();{let q=innerWidth>innerHeight;const ro=new ResizeObserver(()=>{if(!v.isConnected)return ro.disconnect();const n=innerWidth>innerHeight;if(n!==q){q=n;fitAll()}});ro.observe(v)}
   const hist=vBoard.h=vBoard.h||[];const snap=()=>{hist.push(JSON.stringify([B.n,B.l]));if(hist.length>30)hist.shift();$('#b8').disabled=false};
   const mode=m=>{bm=m;from=null;[['#b1','link','Verbinden'],['#b7','cut','Entfernen']].forEach(([q,k,t])=>{$(q).classList.toggle('on',m===k);$(q).textContent=m===k?'Fertig':t});v.classList.toggle('cut',m==='cut');v.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));lines();if(m==='link')toast('Tippt nacheinander zwei Karten an.');if(m==='cut')toast('Tippt auf Fäden, Notizen oder Beweise.')};$('#b8').disabled=!hist.length;mode('move');
   $('#b1').onclick=()=>mode(bm==='link'?'move':'link');$('#b7').onclick=()=>mode(bm==='cut'?'move':'cut');$('#b8').onclick=()=>{if(!hist.length)return;[B.n,B.l]=JSON.parse(hist.pop());$('#b8').disabled=!hist.length;save();draw();snd('pin')};$('#b4').onclick=()=>zoom(1.3);$('#b5').onclick=()=>zoom(1/1.3);$('#b6').onclick=()=>{fitAll();save()};
@@ -300,7 +305,7 @@ function vBoard(){const B=S.board,BW=B.W,BH=B.H;$('#main').onclick=null;from=nul
 }
 // freier Platz am Board, moeglichst nah an der Wunschstelle; ist alles voll, dann dort, wo es am wenigsten verdeckt
 function frei(x,y){const B=S.board;let best=[1e9,x,y];for(let b=24;b<=B.H-190;b+=16)for(let a=20;a<=B.W-155;a+=16){let u=0;for(const n of B.n)u+=Math.max(0,168-Math.abs(a-n.x))*Math.max(0,222-Math.abs(b-n.y));const c=u*4+Math.hypot(a-x,b-y);if(c<best[0])best=[c,a,b]}return[best[1],best[2]]}
-function addPin(item,xy){const B=S.board;if(B.n.some(n=>n.item===item))return toast('Hängt schon am Board.');const [x,y]=frei(...(xy||[B.W/2,B.H/2]));B.n.push({id:'i'+item,k:'i',item,x:Math.max(20,Math.min(B.W-155,x)),y:Math.max(20,Math.min(B.H-190,y))});save();snd('pin');toast('Ans Board gepinnt.')}
+function addPin(item,xy){const B=S.board;if(B.n.some(n=>n.item===item))return toast('Hängt schon am Board.');if(!xy)(vBoard.h=vBoard.h||[]).push(JSON.stringify([B.n,B.l]));const [x,y]=frei(...(xy||[B.W/2,B.H/2]));B.n.push({id:'i'+item,k:'i',item,x:Math.max(20,Math.min(B.W-155,x)),y:Math.max(20,Math.min(B.H-190,y))});save();snd('pin');toast('Ans Board gepinnt.')}
 
 /* ---------- Anklage ---------- */
 function vAnk(){$('#main').onclick=null;if(S.done)return ending();const left=C.order.filter(l=>!S.solved[l]);
@@ -310,7 +315,7 @@ function vAnk(){$('#main').onclick=null;if(S.done)return ending();const left=C.o
   $('#af').onsubmit=e=>{e.preventDefault();if(C.accuse.some((q,i)=>S.acc[i]==null))return toast('Es fehlt noch eine Antwort.');const ok=C.accuse.filter((q,i)=>S.acc[i]===q.a).length;
     const los=()=>{if(ok===C.accuse.length){S.done=true;S.on=true;save();snd('open');if(!K)return ending();K.stop();K.duck(1);return K.film(C.kino.ende,()=>{ending();K.confetti(document.body,5000)})}S.wrong++;S.pen+=600;save();tick();snd('bad');dlg(`<h2>${C.wrongT||'Das hält vor Gericht nicht'}</h2><p><b>${ok} von ${C.accuse.length}</b> Punkten sind schlüssig. Geht die Alibis noch einmal einzeln durch.</p><button class="btn go" data-x>Weiter ermitteln</button>`)};K?K.suspense(C.kino.warte,los):los()}}
 function ending(){nav();const used=S.sec+S.pen,h=Object.values(S.hints).reduce((a,b)=>a+Math.max(0,b-1),0),sc=(S.min&&used>S.min*60?1:0)+(h>2?1:0)+(h>5?1:0)+(S.wrong>12?1:0);
-  $('#main').innerHTML=`<div class="pg end"><div class="w" style="max-width:680px"><img src="img/${C.endImg||C.cover}.jpg" alt="${C.endAlt||''}"><div class="big">Fall gelöst</div><p><b>${['Meisterhaft ermittelt.','Starke Teamarbeit.','Solide Arbeit.','Knapp, aber verdient.'][Math.min(3,sc)]}</b></p>${C.ending}${C.letter&&K&&C.kino.brief?`<p>${stBtn}</p>`:''}${C.letter?`<div class="paper letter">${C.letter}</div>`:''}${C.loesung?`<details class="loes"><summary>So war es wirklich</summary>${C.loesung}</details>`:''}<p>Ermittelt haben: ${Array.from({length:S.n},(_,i)=>esc(nm(i))).join(', ')}</p><div class="stats"><div><b>${Math.floor(used/60)}</b>Minuten</div><div><b>${h}</b>bezahlte Tipps</div><div><b>${S.wrong}</b>Fehlversuche</div></div><button class="btn go" id="again">Zur Startseite</button></div></div>`;tick();if(K&&C.kino.brief&&$('#vb')){const v=stimme('brief',$('#vb')),l=$('.letter');if(window.IntersectionObserver){const o=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){o.disconnect();setTimeout(()=>$('#again')&&S.snd&&$('#vb')&&$('#vb').getAttribute('aria-pressed')!=='true'&&v(),500)}},{threshold:.35});o.observe(l)}}$('#again').onclick=()=>{K&&K.hush();start()}}
+  $('#main').innerHTML=`<div class="pg end"><div class="w" style="max-width:680px"><img src="img/${C.endImg||C.cover}.jpg" alt="${C.endAlt||''}"><div class="big">Fall gelöst</div><p><b>${['Meisterhaft ermittelt.','Starke Teamarbeit.','Solide Arbeit.','Knapp, aber verdient.'][Math.min(3,sc)]}</b></p>${C.ending}${C.letter&&K&&C.kino.brief?`<p>${stBtn}</p>`:''}${C.letter?`<div class="paper letter">${C.letter}</div>`:''}${C.loesung?`<details class="loes"><summary>So war es wirklich</summary>${C.loesung}</details>`:''}<p>Ermittelt haben: ${Array.from({length:S.n},(_,i)=>esc(nm(i))).join(', ')}</p><div class="stats"><div><b>${Math.floor(used/60)}</b>Minuten</div><div><b>${h}</b>bezahlte Tipps</div><div><b>${S.wrong}</b>Fehlversuche</div></div><button class="btn go" id="again">Zur Startseite</button></div></div>`;tick();if(K&&C.kino.brief&&$('#vb')){const v=stimme('brief',$('#vb')),l=$('.letter');if(window.IntersectionObserver){const o=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){o.disconnect();setTimeout(()=>$('#again')&&S.snd&&$('#vb')&&$('#vb').getAttribute('aria-pressed')!=='true'&&v(),500)}},{threshold:.35});o.observe(l)}}$('#again').onclick=()=>{K&&K.hush();start();ruhe()}}
 
 /* ---------- Boot ---------- */
 window.__game={get S(){return S},C,PV};

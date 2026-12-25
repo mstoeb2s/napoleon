@@ -1,0 +1,1 @@
+{"name": "Wo ist Vera?", "short_name": "Vera", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#17301d", "theme_color": "#17301d", "lang": "de", "icons": [{"src": "vera-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "vera-512.png", "sizes": "512x512", "type": "image/png"}]}

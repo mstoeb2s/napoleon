@@ -267,3 +267,4 @@ blockquote{margin:12px 0;padding:12px 14px;background:var(--pan2);border-radius:
 .scr th{text-align:left;padding:3px 8px 3px 0}
 .pano::before{content:'Einen Moment …';position:absolute;inset:0;display:grid;place-items:center;color:#f4f1e8cc;font-size:17px;background:#10241a}.pano.da::before{display:none}.pano:not(.da) .ring{visibility:hidden}
 @media (max-height:500px) and (max-width:899px){.gesucht{left:auto;right:18px;top:16px;width:112px}.gesucht b{font-size:19px}.kino .stbox{margin-top:-70px}.kino h1{font-size:52px}}
+.voll{font-size:14.5px;line-height:1.45;color:var(--mut);margin:12px 2px 0}.voll b{color:var(--ink)}
