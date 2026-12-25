@@ -15,7 +15,7 @@ function snd(k){ if(!S.snd) return; try{ AC = AC || new (window.AudioContext||wi
   const b = (f,d,at=0,v=.12,ty='triangle') => {const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+d);o.connect(g).connect(AC.destination);o.start(t+at);o.stop(t+at+d)};
   if(k==='tick') b(1900,.03,0,.05,'square'); if(k==='bad'){b(150,.25,0,.16,'sawtooth')} if(k==='open'){if(K){K.fx('schlag',{vol:.5,rate:1.25,wet:.3});try{navigator.vibrate&&navigator.vibrate([25,60,40])}catch(e){}}b(320,.08,0,.2,'square');b(620,.12,.09,.12);b(930,.35,.2,.12)} if(k==='pin') b(240,.06,0,.2);
  }catch(e){} }
-let tt; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+let tt; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),Math.max(2200,m.length*75))}const still=()=>$('#toast').classList.remove('on');
 function dlg(h, wire){const d=$('#dlg');d.innerHTML='<div class="db" role="dialog" aria-modal="true">'+h+'</div>';d.classList.add('on');wire&&wire(d);const f=$('button,input,textarea',d);f&&f.focus()}
 // Auf dem Handy folgt jedem Fingertipp noch ein Klick. Hat der Tipp gerade erst ein Fenster geoeffnet, darf dieser Klick darin nichts ausloesen.
 let zdrin=null;addEventListener('pointerdown',e=>{zdrin=!!(e.target.closest&&e.target.closest('#dlg,#sheet'))},true);
@@ -60,7 +60,7 @@ function start(){
     go&&!old.done?dlg('<h2>Neu beginnen?</h2><p>Der angefangene Fall wird dabei gelöscht.</p><div class="row"><button class="btn go" id="yes">Neu beginnen</button><button class="btn" data-x>Abbrechen</button></div>',()=>$('#yes').onclick=f):f()};
   if(go)$('#resume').onclick=()=>{S={...fresh(),...old};S.board=S.board||defBoard();if(K)K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});app()};
 }
-function intro(){
+function intro(){vor(C.scenes[0]);
   $('#root').innerHTML=`<div class="pg">${C.plakat?`<div class="kopf" style="background-image:url(img/d_nacht.jpg)"></div>`:''}<div class="w" style="max-width:660px"><h1 style="font-size:40px;margin:14px 0 16px">${C.introT}</h1>${K&&C.kino.stimmen?`<p style="margin:0 0 12px">${stBtn}</p>`:""}${C.intro}<p class="row" style="margin-top:20px"><button class="btn go" id="ok" style="flex:1">${C.suspects[0].k?'Zu den Verdächtigen':'Tatort betreten'}</button></p></div></div>`;
   if(K)stimme('intro',$('#vb'));$('#ok').onclick=()=>{K&&K.hush();C.suspects[0].k?runde():app()};
 }
@@ -79,8 +79,8 @@ function app(){
   $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};$('#hint').onclick=hintDlg;$('#clk').onclick=menu;
   tick();tab(S.done?'ank':S.tab);
 }
-function nav(){$('#nav').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" ${S.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${t}${k==='bew'&&S.news?`<b>${S.news}</b>`:''}</button>`).join('')}
-function tab(k){if(!TABS.some(t=>t[0]===k))k='ort';S.tab=k;if(k==='bew')S.news=0;save();nav();lampT.forEach(clearInterval);if(K&&k!=='ort')K.duck(.4);({ort:vOrt,bew:vBew,board:vBoard,ank:vAnk})[k]()}
+function nav(){$('#nav').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" ${S.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${t}${k==='bew'&&S.news?`<b>${S.news}</b>`:k==='ank'&&!S.done&&C.order.every(l=>S.solved[l])?'<b>!</b>':''}</button>`).join('')}
+function tab(k){still();if(!TABS.some(t=>t[0]===k))k='ort';S.tab=k;if(k==='bew')S.news=0;save();nav();lampT.forEach(clearInterval);if(K&&k!=='ort')K.duck(.4);({ort:vOrt,bew:vBew,board:vBoard,ank:vAnk})[k]()}
 const mmss=s=>{const a=Math.abs(s);return (s<0?'+':'')+Math.floor(a/60)+':'+String(Math.floor(a%60)).padStart(2,'0')};
 function tick(){const c=$('#clk');if(!c)return;const used=S.sec+S.pen,l=S.min?S.min*60-used:used;c.textContent=paused?'Pause':mmss(l);c.classList.toggle('over',!!S.min&&l<300)}
 setInterval(()=>{if(S.on&&!S.done&&!paused&&!document.hidden&&$('#app')){S.sec++;tick();if(S.sec%5===0)save();if(S.min&&S.sec+S.pen===S.min*60)toast('Die Zeit ist um. Ihr dürft weiterermitteln, aber der Ruf leidet.')}},1000);
@@ -111,11 +111,12 @@ function pvGL(cv){const g=cv.getContext('webgl',{antialias:false,alpha:false});i
   g.linkProgram(p);g.useProgram(p);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const l=g.getAttribLocation(p,'a');g.enableVertexAttribArray(l);g.vertexAttribPointer(l,2,g.FLOAT,false,0,0);
   const u={};for(const n of['A','B','m','yaw','pit','asp','ta','tb','dk','T','tm','fl','fk'])u[n]=g.getUniformLocation(p,n);g.uniform1i(u.A,0);g.uniform1i(u.B,1);return{g,u,max:g.getParameter(g.MAX_TEXTURE_SIZE)}}
 const pvImg=n=>PV.tex[n]||(PV.tex[n]=new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>{delete PV.tex[n];no()};i.src='img/'+n+'.jpg'}));
+const vor=w=>{const P=C.pano&&C.pano[w.id];if(P&&pvOk())P.img.reduce((q,n)=>q.then(()=>pvImg(n)),Promise.resolve()).catch(()=>{})}; // Raumbilder schon im Voraus laden
 function vPano(sc,P){
   const vp=$('#vp'),H=sc.spots,V=PV.at[sc.id]||(PV.at[sc.id]={i:0,yaw:0,pit:sc.dark?-16:-6,f:null});
   vp.classList.add('pv');vp.innerHTML=`<div class="stage pano" id="stage" role="group" aria-label="${sc.alt}. Rundumblick, mit den Pfeiltasten drehen." tabindex="0" style="background-image:url(img/${sc.img}.jpg)"><canvas></canvas>${Object.keys(H).map(k=>`<i class="ring" data-k="${k}"></i>`).join('')}<button class="geh" aria-label="Zum anderen Standpunkt gehen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3c2 0 3 2 3 4.500S10 12 10 13H6.500c0-1.500-1.500-3-1.500-5.500S6 3 8 3zM6.700 14.500h3.200c.2 2-.4 3-1.600 3s-1.800-1-1.600-3zM16 6.500c2 0 3 2 3 4.500s-1.500 4-1.500 5.500H14c0-1-1-2-1-5s1-5 3-5zM14.100 18h3.200c.2 2-.4 3-1.600 3s-1.800-1-1.600-3z"/></svg>Weitergehen</button></div>`;
   const st=$('#stage'),cv=st.querySelector('canvas'),ge=st.querySelector('.geh'),R=pvGL(cv);if(!R){PV.sup=false;return vOrt()}
-  const{g,u}=R;let w=1,h=1,dirty=true,alive=true,vx=0,vy=0,tq=[0,0],anim=null,trans=null,lf=0;
+  const{g,u}=R;let w=1,h=1,dirty=true,alive=true,vx=0,vy=0,tq=[0,0],anim=null,trans=null,lf=0,lz=0;
   const tex=[g.createTexture(),g.createTexture()];let cur0=0;
   const put=(slot,im)=>{g.activeTexture(g.TEXTURE0+slot);g.bindTexture(g.TEXTURE_2D,tex[slot]);let q=im;if(im.width>R.max){q=document.createElement('canvas');q.width=R.max;q.height=Math.round(im.height*R.max/im.width);q.getContext('2d').drawImage(im,0,0,q.width,q.height)}g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,q);for(const[a,b]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,a,b)};
   const size=()=>{w=vp.clientWidth;h=vp.clientHeight;const r=Math.min(devicePixelRatio||1,2);cv.width=Math.max(1,w*r|0);cv.height=Math.max(1,h*r|0);g.viewport(0,0,cv.width,cv.height);dirty=true};
@@ -136,7 +137,8 @@ function vPano(sc,P){
     if(!drag&&(Math.abs(vx)>.02||Math.abs(vy)>.02)){V.yaw+=vx;V.pit+=vy;vx*=.92;vy*=.92;lim();dirty=true}
     if(trans){trans.k=Math.min(1,(t-trans.t0)/700);dirty=true;if(trans.k===1){V.i=1-V.i;cur0=1-cur0;trans=null;prep();front()}}
     if(K&&!calm&&!cur&&ready&&(t-lf>31||K.flash)){lf=t;dirty=true}
-    if(dirty&&ready){dirty=false;draw()}requestAnimationFrame(loop)}
+    if(ready&&t-lz>400)dirty=true; // Safari verwirft ein einmal gezeichnetes Bild sonst manchmal: regelmaessig auffrischen
+    if(dirty&&ready){dirty=false;lz=t;draw()}requestAnimationFrame(loop)}
   const turn=(y,p,end)=>{const dy=wrap(y-V.yaw);if(calm){V.yaw+=dy;V.pit=p;lim();dirty=true;end&&end();return}anim={t0:performance.now(),d:420,y0:V.yaw,dy,p0:V.pit,dp:p-V.pit,end}};
   let ready=false,other=false;
   const prep=()=>{other=false;pvImg(P.img[1-V.i]).then(i=>{if(alive){put(1-cur0,i);other=true;dirty=true}}).catch(()=>{})};
@@ -190,12 +192,12 @@ function vOrt(){
 /* ---------- Detailblatt ---------- */
 let cur=null;
 const sheet=$('#sheet');
-function closeSheet(){if(K)K.hush();lampT.forEach(clearInterval);lampT=[];sheet.classList.remove('on');sheet.innerHTML='';cur=null;if(S.tab==='bew')vBew();if(S.tab==='ort')vOrt();nav()}
+function closeSheet(){still();if(K)K.hush();lampT.forEach(clearInterval);lampT=[];sheet.classList.remove('on');sheet.innerHTML='';cur=null;if(S.tab==='bew')vBew();if(S.tab==='ort')vOrt();nav()}
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))closeSheet();const o=e.target.closest('[data-open]');if(o)openItem(o.dataset.open);const p=e.target.closest('[data-pin]');if(p){addPin(p.dataset.pin)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').classList.contains('on')){shut();if(paused){paused=false;tick()}}else if(cur)closeSheet()}});
-function thumb(id){const it=C.items[id];return `<span class="thumb" ${it.img?`style="background-image:url(img/${it.img}.jpg)"`:''}>${it.img?'':'Akte'}</span>`}
+function thumb(id){const it=C.items[id];return `<span class="thumb" ${it.img||it.th?`style="background-image:url(img/${it.img||it.th}.jpg)"`:''}>${it.img||it.th?'':'Akte'}</span>`}
 function openItem(id){
-  const it=C.items[id];cur=id;if(K){K.duck(.4);if(!S.seen.includes(id)){S.seen.push(id);if(it.voice)setTimeout(()=>{const v=$('#vb');cur===id&&v&&v.click()},500);if(C.kino.fx&&C.kino.fx[id])K.fx(...C.kino.fx[id])}}if(it.ev&&!S.found.includes(id)&&!it.lock){S.found.push(id);S.news++;toast('Neuer Beweis: '+it.t)}
+  const it=C.items[id];cur=id;still();if(K){K.duck(.4);if(!S.seen.includes(id)){S.seen.push(id);if(it.voice)setTimeout(()=>{const v=$('#vb');cur===id&&v&&v.click()},500);if(C.kino.fx&&C.kino.fx[id])K.fx(...C.kino.fx[id])}}if(it.ev&&!S.found.includes(id)&&!it.lock){S.found.push(id);S.news++;toast('Neuer Beweis: '+it.t)}
   const solved=!it.lock||S.solved[it.lock],L=it.lock&&C.locks[it.lock];
   sheet.innerHTML=`<div class="sh" role="dialog" aria-modal="true" aria-label="${it.t}"><div class="shh"><h2>${it.t}</h2><button class="x" data-close aria-label="Schließen">×</button></div>
   ${it.spin&&K?`<div class="spin" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="348" aria-label="${it.spin.alt}. Mit den Pfeiltasten drehen." style="background-image:url(img/${it.spin.img}.jpg)"><span aria-hidden="true">⟲ Ziehen zum Drehen</span></div>`:it.img?`<img class="ph${L&&!solved?' lk':''}${id==='flaggen'?' wd':''}" src="img/${it.img}.jpg" alt="${it.alt||it.t}">`:''}<div class="in">${it.p?`<p>${it.p}</p>`:''}${it.uv?uvHTML(it):''}${it.doc||''}${(it.say||[]).map(([w,t])=>`<blockquote><b>${w}</b>„${t}“</blockquote>`).join('')}${it.tool==='chart'?chartHTML():''}${it.flagtab?`<div class="paper ftab">${[...it.flagtab].map(l=>`<figure><svg viewBox="0 0 120 120" role="img" aria-label="Signalflagge ${l}">${C.flags[l]}</svg>${l}</figure>`).join('')}</div>`:''}${it.lamps?`<h3 style="font-size:23px;margin:20px 0 6px">Leuchtfeuer</h3><p>So blinken die vier Feuer. Nach jedem Umlauf folgt eine lange Pause.</p><div class="lampen">${it.lamps.map(([n,k])=>`<div>${calm?`<span aria-hidden="true">${'● '.repeat(k)}</span>`:`<div class="lamp" data-n="${k}" role="img" aria-label="${n}, ${k} Blitze je Umlauf"></div>`}<b>${n}</b></div>`).join('')}</div>`:''}
@@ -203,11 +205,11 @@ function openItem(id){
   <div class="row">${K&&(it.voice||C.kino.lesen&&it.p)?stBtn:''}${S.found.includes(id)?`<button class="btn sm" data-pin="${id}">Ans Board pinnen</button>`:''}<button class="btn sm" data-close>Zurück</button></div></div></div>`;
   sheet.classList.add('on');sheet.scrollTop=0;save();
   if(K&&(it.voice||C.kino.lesen&&it.p))it.voice?stimme(it.voice,$('#vb'),{tel:1}):stimme('i_'+id,$('#vb'));
-  if(it.spin&&K)K.spin($('.spin',sheet),it.spin);
+  if(it.spin&&K)K.spin($('.spin',sheet),it.spin);{const k=$('.kart',sheet),m=k&&$('img',k);if(m){const f=()=>{k.scrollLeft=1e5;k.scrollTop=1e5};m.complete?f():m.onload=f}}
   if(L&&!solved)LOCK[L.type]($('#lk'),L,it.lock);
   if(it.uv&&S.solved[it.uv.need])uvWire();if(it.tool==='chart')chartWire();if(it.lamps)lamps(sheet);$('.x',sheet).focus({preventScroll:true});
 }
-function solve(l){const L=C.locks[l];S.solved[l]=1;(L.gives||[]).forEach(g=>{if(!S.found.includes(g)){S.found.push(g);S.news++}});snd('open');save();const c=cur;openItem(c);toast(Object.keys(C.locks).every(k=>S.solved[k])?'Alle Schlösser sind geknackt! Vergleicht jetzt das Schließprotokoll mit den Alibis und geht dann auf „Anklage“.':L.toast);nav();if(K&&!calm){const o=document.createElement('div');o.className='offen';o.textContent='Geknackt!';o.setAttribute('aria-hidden','true');sheet.append(o);setTimeout(()=>o.remove(),1500)}}
+function solve(l){const L=C.locks[l];S.solved[l]=1;(L.gives||[]).forEach(g=>{if(!S.found.includes(g)){S.found.push(g);S.news++}});snd('open');save();const c=cur;openItem(c);toast(Object.keys(C.locks).every(k=>S.solved[k])?'Alle Schlösser sind geknackt! Vergleicht jetzt das Schließprotokoll mit den Alibis und geht dann auf „Anklage“.':L.toast);nav();{const w=C.scenes.find(x=>x.need===l);if(w)vor(w);const f=$('.got',sheet);if(f)f.scrollIntoView({block:'center'})}if(K&&!calm){const o=document.createElement('div');o.className='offen';o.textContent='Geknackt!';o.setAttribute('aria-hidden','true');sheet.append(o);setTimeout(()=>o.remove(),1500)}}
 function bad(el){S.wrong++;snd('bad');el.classList.remove('bad');void el.offsetWidth;el.classList.add('bad');save()}
 const nah=(el,L,v)=>{bad(el);let p=$('.nah',el);if(p)p.remove();if(L.near&&L.near[v]){p=document.createElement('p');p.className='nah';p.setAttribute('role','alert');p.textContent=L.near[v];el.append(p)}};
 const riss=k=>{const z=(a,b)=>{const x=Math.sin(k*37.1+a*12.9+b*78.2)*43758.5;return(x-Math.floor(x))*2.6},P=[];for(let s=0;s<4;s++)for(let i=0;i<14;i++){const t=i/14*100,j=z(s+1,i);P.push([`${t}% ${j}%`,`${100-j}% ${t}%`,`${100-t}% ${100-j}%`,`${j}% ${100-t}%`][s])}return`polygon(${P.join()})`};
@@ -307,7 +309,7 @@ function vAnk(){$('#main').onclick=null;if(S.done)return ending();const left=C.o
   $('#af').onchange=e=>{S.acc[+e.target.name.slice(1)]=+e.target.value;save()};
   $('#af').onsubmit=e=>{e.preventDefault();if(C.accuse.some((q,i)=>S.acc[i]==null))return toast('Es fehlt noch eine Antwort.');const ok=C.accuse.filter((q,i)=>S.acc[i]===q.a).length;
     const los=()=>{if(ok===C.accuse.length){S.done=true;S.on=true;save();snd('open');if(!K)return ending();K.stop();K.duck(1);return K.film(C.kino.ende,()=>{ending();K.confetti(document.body,5000)})}S.wrong++;S.pen+=600;save();tick();snd('bad');dlg(`<h2>${C.wrongT||'Das hält vor Gericht nicht'}</h2><p><b>${ok} von ${C.accuse.length}</b> Punkten sind schlüssig. Geht die Alibis noch einmal einzeln durch.</p><button class="btn go" data-x>Weiter ermitteln</button>`)};K?K.suspense(C.kino.warte,los):los()}}
-function ending(){const used=S.sec+S.pen,h=Object.values(S.hints).reduce((a,b)=>a+Math.max(0,b-1),0),sc=(S.min&&used>S.min*60?1:0)+(h>2?1:0)+(h>5?1:0)+(S.wrong>12?1:0);
+function ending(){nav();const used=S.sec+S.pen,h=Object.values(S.hints).reduce((a,b)=>a+Math.max(0,b-1),0),sc=(S.min&&used>S.min*60?1:0)+(h>2?1:0)+(h>5?1:0)+(S.wrong>12?1:0);
   $('#main').innerHTML=`<div class="pg end"><div class="w" style="max-width:680px"><img src="img/${C.endImg||C.cover}.jpg" alt="${C.endAlt||''}"><div class="big">Fall gelöst</div><p><b>${['Meisterhaft ermittelt.','Starke Teamarbeit.','Solide Arbeit.','Knapp, aber verdient.'][Math.min(3,sc)]}</b></p>${C.ending}${C.letter&&K&&C.kino.brief?`<p>${stBtn}</p>`:''}${C.letter?`<div class="paper letter">${C.letter}</div>`:''}${C.loesung?`<details class="loes"><summary>So war es wirklich</summary>${C.loesung}</details>`:''}<p>Ermittelt haben: ${Array.from({length:S.n},(_,i)=>esc(nm(i))).join(', ')}</p><div class="stats"><div><b>${Math.floor(used/60)}</b>Minuten</div><div><b>${h}</b>bezahlte Tipps</div><div><b>${S.wrong}</b>Fehlversuche</div></div><button class="btn go" id="again">Zur Startseite</button></div></div>`;tick();if(K&&C.kino.brief&&$('#vb')){const v=stimme('brief',$('#vb')),l=$('.letter');if(window.IntersectionObserver){const o=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){o.disconnect();setTimeout(()=>$('#again')&&S.snd&&$('#vb')&&$('#vb').getAttribute('aria-pressed')!=='true'&&v(),500)}},{threshold:.35});o.observe(l)}}$('#again').onclick=()=>{K&&K.hush();start()}}
 
 /* ---------- Boot ---------- */
