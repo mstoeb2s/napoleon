@@ -260,3 +260,4 @@ blockquote{margin:12px 0;padding:12px 14px;background:var(--pan2);border-radius:
 .riege img{width:100%;aspect-ratio:5/6;object-fit:cover;object-position:50% 25%;display:block;margin-bottom:9px}.riege figcaption{font-size:15px;line-height:1.32;padding:0 3px}.riege b{display:block;font:700 20px/1.12 var(--head)}.riege i{display:block;font-style:normal;font-size:13.5px;color:#5b5a52;margin:2px 0 5px}
 @media (prefers-reduced-motion:reduce){.riege figure{animation:none}}
 .riege figcaption{hyphens:auto;overflow-wrap:anywhere}.riege i{font-size:13px}
+.plus{display:flex;gap:14px;align-items:center;margin-top:14px;background:var(--pan);border-radius:10px;padding:10px}.plus img{width:84px;aspect-ratio:1;object-fit:cover;object-position:50% 12%;border-radius:6px;flex-shrink:0}.plus p{margin:0;color:var(--mut)}.plus b{font:700 20px/1 var(--head);color:var(--ink)}

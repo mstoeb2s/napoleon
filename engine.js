@@ -44,7 +44,7 @@ function start(){
   $('#root').innerHTML = P?`<div id="start" class="kino"><div class="plk"><div class="pl"><img src="img/${C.cover}.jpg" alt="${P.alt}"><i class="blink"></i><i class="licht"></i><i class="dunst"></i></div>
     <figure class="gesucht"><img src="img/${P.gesucht}.jpg" alt="${P.galt}"><figcaption><b>${P.g1}</b>${P.g2}</figcaption></figure></div>
   <div class="stbox"><h1>${C.title}</h1><p class="tz">${C.teaser}</p>${weiter}<p class="lo">${los}</p>
-  <h2 class="uh">${P.ct}</h2><div class="cast">${P.cast.map(([n,t])=>`<figure><img src="img/d_kopf_${n.toLowerCase()}.jpg" alt="${n}"><figcaption><b>${n}</b>${t}</figcaption></figure>`).join('')}</div>
+  <h2 class="uh">${P.ct}</h2><div class="cast">${P.cast.map(([n,t])=>`<figure><img src="img/d_kopf_${n.toLowerCase()}.jpg" alt="${n}"><figcaption><b>${n}</b>${t}</figcaption></figure>`).join('')}</div>${P.plus?`<div class="plus"><img src="img/${P.plus[0]}.jpg" alt="${P.plus[1]}"><p>Und <b>${P.plus[1]}</b> ${P.plus[2]}</p></div>`:''}
   <h2 class="uh">Vor dem Start</h2><div class="einst">${einst}</div>${regeln}<p class="lo"><button class="btn go" onclick="document.querySelector('#go').click()">Fall ${go?'neu ':''}beginnen</button></p></div></div>`
   :`<div id="start"><div class="hero" style="background-image:url(img/${C.cover}.jpg)"></div><div class="stbox"><h1>${C.title}</h1><p>${C.teaser}</p>${weiter}${einst}<p class="lo" style="margin:24px 0">${los}</p>${regeln}</div></div>`;
   const names=()=>{$('#nms').innerHTML=Array.from({length:setup.n},(_,i)=>`<input id="nm${i}" maxlength="14" aria-label="Name ${i+1}" placeholder="Spieler ${i+1}" value="${esc(setup.names[i]||'')}">`).join('')};names();
@@ -58,7 +58,7 @@ function start(){
   if(go)$('#resume').onclick=()=>{S={...fresh(),...old};S.board=S.board||defBoard();if(K)K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});app()};
 }
 function intro(){
-  $('#root').innerHTML=`<div class="pg">${C.plakat?`<div class="kopf" style="background-image:url(img/d_nacht.jpg)"></div>`:''}<div class="w" style="max-width:660px"><h1 style="font-size:40px;margin:14px 0 16px">${C.introT}</h1>${K&&C.kino.stimmen?`<p style="margin:0 0 12px">${stBtn}</p>`:""}${C.intro}<p class="row" style="margin-top:20px"><button class="btn go" id="ok" style="flex:1">Tatort betreten</button></p></div></div>`;
+  $('#root').innerHTML=`<div class="pg">${C.plakat?`<div class="kopf" style="background-image:url(img/d_nacht.jpg)"></div>`:''}<div class="w" style="max-width:660px"><h1 style="font-size:40px;margin:14px 0 16px">${C.introT}</h1>${K&&C.kino.stimmen?`<p style="margin:0 0 12px">${stBtn}</p>`:""}${C.intro}<p class="row" style="margin-top:20px"><button class="btn go" id="ok" style="flex:1">${C.suspects[0].k?'Zu den Verdächtigen':'Tatort betreten'}</button></p></div></div>`;
   if(K)stimme('intro',$('#vb'));$('#ok').onclick=()=>{K&&K.hush();C.suspects[0].k?runde():app()};
 }
 /* Vorstellungsrunde: die Verdächtigen ploppen nacheinander auf */
