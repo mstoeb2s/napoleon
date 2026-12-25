@@ -29,29 +29,36 @@ function lamps(root){lampT.forEach(clearInterval);lampT=[];root.querySelectorAll
 function start(){
   if(K)K.stop();
   const old = mem.get(), go = old && old.on;
-  $('#root').innerHTML = `<div id="start"><div class="hero" style="background-image:url(img/${C.cover}.jpg)"></div><div class="stbox"><h1>${C.title}</h1>
-  <p>${C.teaser}</p>
-  ${go?`<p class="row"><button class="btn go" id="resume">${old.done?'Letzten Fall ansehen':'Weiterspielen'}</button><span class="mut">${old.n} Ermittler, ${Math.floor((old.sec+old.pen)/60)} Minuten</span></p>`:''}
-  <fieldset class="fs"><legend>Wie viele ermitteln?</legend><div class="seg" id="sn">${[2,3,4,5,6].map(n=>`<button aria-pressed="${n===setup.n}" data-n="${n}">${n}</button>`).join('')}</div></fieldset>
-  <fieldset class="fs"><legend>Namen</legend><div class="names" id="nms"></div></fieldset>
+  const P=C.plakat;
+  const einst=`
+  <fieldset class="fs"><legend>Wie viele spielen mit?</legend><div class="seg" id="sn">${[2,3,4,5,6].map(n=>`<button aria-pressed="${n===setup.n}" data-n="${n}">${n}</button>`).join('')}</div></fieldset>
+  <fieldset class="fs"><legend>Eure Namen</legend><div class="names" id="nms"></div></fieldset>
   <fieldset class="fs"><legend>Zeit</legend><div class="seg" id="sm">${[[60,'60 Min.'],[90,'90 Min.'],[120,'120 Min.'],[0,'Ohne']].map(([m,t])=>`<button aria-pressed="${m===setup.min}" data-n="${m}">${t}</button>`).join('')}</div></fieldset>
   <fieldset class="fs"><legend>Spuren am Tatort</legend><div class="seg" id="sk"><button aria-pressed="${setup.marks}" data-n="1">Markiert</button><button aria-pressed="${!setup.marks}" data-n="0">Selbst suchen</button></div></fieldset>
-  ${K?`<fieldset class="fs"><legend>Ton</legend><div class="row" style="margin:0"><button class="btn" id="tt">Ton testen</button><span class="mut" id="ttx" role="status">Mit Ton macht es viel mehr Spaß.</span></div></fieldset>`:''}
-  <p style="margin:24px 0"><button class="btn go" id="go" style="width:100%;font-size:19px">Fall ${go?'neu ':''}beginnen</button></p>
-  <h2 style="font-size:26px;margin:32px 0 8px">So spielt ihr</h2>
+  ${K?`<fieldset class="fs"><legend>Ton</legend><div class="row" style="margin:0"><button class="btn" id="tt">Ton testen</button><span class="mut" id="ttx" role="status">Mit Ton macht es viel mehr Spaß.</span></div></fieldset>`:''}`;
+  const weiter=go?`<p class="row"><button class="btn ${P?'rand':'go'}" id="resume">${old.done?'Letzten Fall ansehen':'Weiterspielen'}</button><span class="mut">${old.n} Ermittler, ${Math.floor((old.sec+old.pen)/60)} Minuten</span></p>`:'';
+  const regeln=`<h2 style="font-size:26px;margin:32px 0 8px">So spielt ihr</h2>
   <p>Ein Gerät liegt in der Mitte. Ihr sucht gemeinsam den Tatort ab, knackt Schlösser und sammelt Beweise. <b>Alles, was ihr für die Rätsel braucht, findet ihr am Tatort selbst.</b> Wenn ihr trotzdem hängt, gibt es unter „Hilfe“ Tipps.</p>
-  <p>Am Board pinnt ihr Verdächtige an, markiert sie und verbindet sie mit Fäden. Wenn alles passt, erhebt ihr gemeinsam Anklage.</p></div></div>`;
+  <p>Am Board pinnt ihr Verdächtige an, markiert sie und verbindet sie mit Fäden. Wenn alles passt, erhebt ihr gemeinsam Anklage.</p>`;
+  const los=`<button class="btn go" id="go">Fall ${go?'neu ':''}beginnen</button>`;
+  $('#root').innerHTML = P?`<div id="start" class="kino"><div class="plk"><div class="pl"><img src="img/${C.cover}.jpg" alt="${P.alt}"><i class="blink"></i><i class="licht"></i><i class="dunst"></i></div>
+    <figure class="gesucht"><img src="img/${P.gesucht}.jpg" alt="${P.galt}"><figcaption><b>${P.g1}</b>${P.g2}</figcaption></figure></div>
+  <div class="stbox"><h1>${C.title}</h1><p class="tz">${C.teaser}</p>${weiter}<p class="lo">${los}</p>
+  <h2 class="uh">${P.ct}</h2><div class="cast">${P.cast.map(([n,t])=>`<figure><img src="img/d_kopf_${n.toLowerCase()}.jpg" alt="${n}"><figcaption><b>${n}</b>${t}</figcaption></figure>`).join('')}</div>
+  <h2 class="uh">Vor dem Start</h2><div class="einst">${einst}</div>${regeln}<p class="lo"><button class="btn go" onclick="document.querySelector('#go').click()">Fall ${go?'neu ':''}beginnen</button></p></div></div>`
+  :`<div id="start"><div class="hero" style="background-image:url(img/${C.cover}.jpg)"></div><div class="stbox"><h1>${C.title}</h1><p>${C.teaser}</p>${weiter}${einst}<p class="lo" style="margin:24px 0">${los}</p>${regeln}</div></div>`;
   const names=()=>{$('#nms').innerHTML=Array.from({length:setup.n},(_,i)=>`<input id="nm${i}" maxlength="14" aria-label="Name ${i+1}" placeholder="Spieler ${i+1}" value="${esc(setup.names[i]||'')}">`).join('')};names();
   $('#nms').oninput=e=>setup.names[+e.target.id.slice(2)]=e.target.value;
   const seg=(id,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;f(+b.dataset.n);$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
   seg('#sn',n=>{setup.n=n;names()});seg('#sm',m=>setup.min=m);seg('#sk',k=>setup.marks=!!k);
+  if(K&&C.kino.intro.v)K.vor(C.kino.intro.v);
   if(K)$('#tt').onclick=()=>{K.init({on:()=>S.snd,free:()=>false});S.snd=true;const x=$('#ttx');x.textContent='Lädt …';K.probe().then(z=>{x.textContent=z==='running'?'Hört ihr die Kuh? Wenn nicht: lauter stellen.':'Der Browser blockt den Ton. Tippt noch einmal.'})};
-  $('#go').onclick=()=>{const f=()=>{vBoard.h=[];S={...fresh(),n:setup.n,min:setup.min,marks:setup.marks,names:setup.names.slice(0,setup.n).map(x=>(x||'').trim()),on:true};S.board=defBoard();save();shut();if(K){K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});intro();K.film(C.kino.intro,()=>{const o=$('#ok');if(!o)return;o.focus({preventScroll:true});const v=$('#vb');v&&S.snd&&v.click()},C.kino.ruf)}else intro()};
+  $('#go').onclick=()=>{const f=()=>{vBoard.h=[];S={...fresh(),n:setup.n,min:setup.min,marks:setup.marks,names:setup.names.slice(0,setup.n).map(x=>(x||'').trim()),on:true};S.board=defBoard();save();shut();if(K){K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});intro();K.film(C.kino.intro,()=>{const o=$('#ok');if(!o)return;o.focus({preventScroll:true});},C.kino.ruf)}else intro()};
     go&&!old.done?dlg('<h2>Neu beginnen?</h2><p>Der angefangene Fall wird dabei gelöscht.</p><div class="row"><button class="btn go" id="yes">Neu beginnen</button><button class="btn" data-x>Abbrechen</button></div>',()=>$('#yes').onclick=f):f()};
   if(go)$('#resume').onclick=()=>{S={...fresh(),...old};S.board=S.board||defBoard();if(K)K.init({on:()=>S.snd,free:()=>!cur&&!$('#dlg').classList.contains('on')});app()};
 }
 function intro(){
-  $('#root').innerHTML=`<div class="pg"><div class="w" style="max-width:660px"><h1 style="font-size:40px;margin:14px 0 16px">${C.introT}</h1>${K&&C.kino.stimmen?`<p style="margin:0 0 12px">${stBtn}</p>`:""}${C.intro}<p class="row" style="margin-top:20px"><button class="btn go" id="ok" style="flex:1">Tatort betreten</button></p></div></div>`;
+  $('#root').innerHTML=`<div class="pg">${C.plakat?`<div class="kopf" style="background-image:url(img/d_nacht.jpg)"></div>`:''}<div class="w" style="max-width:660px"><h1 style="font-size:40px;margin:14px 0 16px">${C.introT}</h1>${K&&C.kino.stimmen?`<p style="margin:0 0 12px">${stBtn}</p>`:""}${C.intro}<p class="row" style="margin-top:20px"><button class="btn go" id="ok" style="flex:1">Tatort betreten</button></p></div></div>`;
   if(K)stimme('intro',$('#vb'));$('#ok').onclick=()=>{K&&K.hush();app();};
 }
 
@@ -290,7 +297,7 @@ function vAnk(){$('#main').onclick=null;if(S.done)return ending();const left=C.o
   $('#af').onsubmit=e=>{e.preventDefault();if(C.accuse.some((q,i)=>S.acc[i]==null))return toast('Es fehlt noch eine Antwort.');const ok=C.accuse.filter((q,i)=>S.acc[i]===q.a).length;
     const los=()=>{if(ok===C.accuse.length){S.done=true;S.on=true;save();snd('open');if(!K)return ending();K.stop();K.duck(1);return K.film(C.kino.ende,()=>{ending();K.confetti(document.body,5000)})}S.wrong++;S.pen+=600;save();tick();snd('bad');dlg(`<h2>${C.wrongT||'Das hält vor Gericht nicht'}</h2><p><b>${ok} von ${C.accuse.length}</b> Punkten sind schlüssig. Geht die Alibis noch einmal einzeln durch.</p><button class="btn go" data-x>Weiter ermitteln</button>`)};K?K.suspense(C.kino.warte,los):los()}}
 function ending(){const used=S.sec+S.pen,h=Object.values(S.hints).reduce((a,b)=>a+Math.max(0,b-1),0),sc=(S.min&&used>S.min*60?1:0)+(h>2?1:0)+(h>5?1:0)+(S.wrong>12?1:0);
-  $('#main').innerHTML=`<div class="pg end"><div class="w" style="max-width:680px"><img src="img/${C.endImg||C.cover}.jpg" alt="${C.endAlt||''}"><div class="big">Fall gelöst</div><p><b>${['Meisterhaft ermittelt.','Starke Teamarbeit.','Solide Arbeit.','Knapp, aber verdient.'][Math.min(3,sc)]}</b></p>${K&&C.kino.stimmen?`<p>${stBtn}</p>`:''}${C.ending}${C.letter?`<div class="paper letter">${C.letter}</div>`:''}${C.loesung?`<details class="loes"><summary>So war es wirklich</summary>${C.loesung}</details>`:''}<p>Ermittelt haben: ${Array.from({length:S.n},(_,i)=>esc(nm(i))).join(', ')}</p><div class="stats"><div><b>${Math.floor(used/60)}</b>Minuten</div><div><b>${h}</b>bezahlte Tipps</div><div><b>${S.wrong}</b>Fehlversuche</div></div><button class="btn go" id="again">Zur Startseite</button></div></div>`;tick();if(K&&C.kino.stimmen){const v=stimme('ending',$('#vb'));setTimeout(()=>$('#again')&&S.snd&&v(),1200)}$('#again').onclick=()=>{K&&K.hush();start()}}
+  $('#main').innerHTML=`<div class="pg end"><div class="w" style="max-width:680px"><img src="img/${C.endImg||C.cover}.jpg" alt="${C.endAlt||''}"><div class="big">Fall gelöst</div><p><b>${['Meisterhaft ermittelt.','Starke Teamarbeit.','Solide Arbeit.','Knapp, aber verdient.'][Math.min(3,sc)]}</b></p>${C.ending}${C.letter&&K&&C.kino.brief?`<p>${stBtn}</p>`:''}${C.letter?`<div class="paper letter">${C.letter}</div>`:''}${C.loesung?`<details class="loes"><summary>So war es wirklich</summary>${C.loesung}</details>`:''}<p>Ermittelt haben: ${Array.from({length:S.n},(_,i)=>esc(nm(i))).join(', ')}</p><div class="stats"><div><b>${Math.floor(used/60)}</b>Minuten</div><div><b>${h}</b>bezahlte Tipps</div><div><b>${S.wrong}</b>Fehlversuche</div></div><button class="btn go" id="again">Zur Startseite</button></div></div>`;tick();if(K&&C.kino.brief&&$('#vb')){const v=stimme('brief',$('#vb')),l=$('.letter');if(window.IntersectionObserver){const o=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){o.disconnect();setTimeout(()=>$('#again')&&S.snd&&$('#vb')&&$('#vb').getAttribute('aria-pressed')!=='true'&&v(),500)}},{threshold:.35});o.observe(l)}}$('#again').onclick=()=>{K&&K.hush();start()}}
 
 /* ---------- Boot ---------- */
 window.__game={get S(){return S},C,PV};
