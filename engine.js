@@ -59,7 +59,13 @@ function start(){
 }
 function intro(){
   $('#root').innerHTML=`<div class="pg">${C.plakat?`<div class="kopf" style="background-image:url(img/d_nacht.jpg)"></div>`:''}<div class="w" style="max-width:660px"><h1 style="font-size:40px;margin:14px 0 16px">${C.introT}</h1>${K&&C.kino.stimmen?`<p style="margin:0 0 12px">${stBtn}</p>`:""}${C.intro}<p class="row" style="margin-top:20px"><button class="btn go" id="ok" style="flex:1">Tatort betreten</button></p></div></div>`;
-  if(K)stimme('intro',$('#vb'));$('#ok').onclick=()=>{K&&K.hush();app();};
+  if(K)stimme('intro',$('#vb'));$('#ok').onclick=()=>{K&&K.hush();C.suspects[0].k?runde():app()};
+}
+/* Vorstellungsrunde: die Verdächtigen ploppen nacheinander auf */
+function runde(){
+  scrollTo(0,0);$('#root').innerHTML=`<div class="pg rd"><div class="w" style="max-width:900px"><h1>Einer von ihnen war es</h1><p class="rdt">Diese sechs hatten eine Schlüsselkarte. Merkt euch die Gesichter!</p><div class="riege">${C.suspects.map((p,i)=>`<figure style="--i:${i};--r:${[-1.6,1.3,1,-1.2,-.8,1.6][i%6]}deg"><img src="img/${p.img}.jpg" alt="${p.n}"><figcaption><b>${p.n}</b><i>${p.r}, ${p.age}</i>${p.k}</figcaption></figure>`).join('')}</div><p class="mut">Ihre Aussagen findet ihr später unter „Beweise“.</p><p class="row"><button class="btn go" id="ok" style="flex:1">Tatort betreten</button></p></div></div>`;
+  const pg=$('.rd');pg.scrollTop=0;C.suspects.forEach((p,i)=>setTimeout(()=>pg.isConnected&&snd('pin'),matchMedia('(prefers-reduced-motion:reduce)').matches?1e9:350+i*420));
+  $('#ok').onclick=()=>app();
 }
 
 /* ---------- Rahmen ---------- */
@@ -236,7 +242,7 @@ function chartWire(){const draw=()=>{$('#cl').innerHTML=C.chart.map((l,i)=>{cons
   C.chart.forEach((l,i)=>$('#br'+i).oninput=e=>{brg[i]=+e.target.value;draw()});sheet.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const i=+b.dataset.b;brg[i]=(brg[i]+ +b.dataset.d+360)%360;$('#br'+i).value=brg[i];draw()})}
 
 /* ---------- Beweise & Personen ---------- */
-function vBew(){$('#main').innerHTML=`<div class="pg"><div class="w"><h2 style="font-size:30px">Personen</h2><p class="mut">Tippt eine Person an, um ihre Aussage zu lesen.</p><div class="pers">${C.suspects.map(p=>`<button data-p="${p.id}"><img src="img/${p.img}.jpg" alt="Anonymisiertes Foto"><b>${p.n}</b><span>${p.r}</span></button>`).join('')}</div>
+function vBew(){$('#main').innerHTML=`<div class="pg"><div class="w"><h2 style="font-size:30px">Personen</h2><p class="mut">Tippt eine Person an, um ihre Aussage zu lesen.</p><div class="pers">${C.suspects.map(p=>`<button data-p="${p.id}"><img src="img/${p.img}.jpg" alt="${p.n}"><b>${p.n}</b><span>${p.r}</span></button>`).join('')}</div>
   <h2 style="font-size:30px;margin-top:28px">Beweise</h2><div class="evs">${S.found.map(id=>`<button class="ev" data-open="${id}">${thumb(id)}<span>${C.items[id].t}</span></button>`).join('')}</div></div></div>`;
   $('#main').onclick=e=>{const o=e.target.closest('[data-open]');if(o&&S.tab==='bew')openItem(o.dataset.open);const p=e.target.closest('[data-p]');if(p)person(p.dataset.p)}}
 const stimme=(n,b,o)=>{if(!K||!b)return;const z=()=>{b.setAttribute('aria-pressed',K.saying===n);b.querySelector('span').textContent=K.saying===n?'Stopp':'Anhören'};b.onclick=()=>{K.saying===n?K.hush():K.say(n,z,o);z()};return()=>{K.say(n,z,o);z()}};

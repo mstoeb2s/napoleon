@@ -252,3 +252,11 @@ blockquote{margin:12px 0;padding:12px 14px;background:var(--pan2);border-radius:
 #film.vid .ft.big.unten{color:var(--acc)}
 .kopf{margin:-16px -16px 0;height:min(40vh,340px);background:center 55%/cover;position:relative}.kopf::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 40%,var(--bg))}
 .kopf+.w{position:relative;margin-top:-64px!important}
+
+.rd h1{font-size:clamp(38px,10vw,58px);line-height:1;margin:20px 0 10px}.rdt{font-size:18px;margin:0 0 20px}
+.riege{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin-bottom:22px}@media (min-width:760px){.riege{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 22px}}
+.riege figure{margin:0;background:#f4f1e8;color:#1c1f24;padding:8px 8px 13px;border-radius:3px;box-shadow:0 10px 26px #000a;rotate:var(--r);animation:plopp .5s calc(.3s + var(--i)*.42s) cubic-bezier(.2,1.5,.4,1) both}
+@keyframes plopp{from{opacity:0;transform:scale(.55) translateY(26px)}35%{opacity:1}to{opacity:1;transform:none}}
+.riege img{width:100%;aspect-ratio:5/6;object-fit:cover;object-position:50% 25%;display:block;margin-bottom:9px}.riege figcaption{font-size:15px;line-height:1.32;padding:0 3px}.riege b{display:block;font:700 20px/1.12 var(--head)}.riege i{display:block;font-style:normal;font-size:13.5px;color:#5b5a52;margin:2px 0 5px}
+@media (prefers-reduced-motion:reduce){.riege figure{animation:none}}
+.riege figcaption{hyphens:auto;overflow-wrap:anywhere}.riege i{font-size:13px}
